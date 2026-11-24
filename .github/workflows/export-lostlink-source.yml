@@ -1,0 +1,40 @@
+name: Export LostLink source ZIP
+on:
+  push:
+    branches: [export-lostlink-source-20261124]
+    paths: ['.github/workflows/export-lostlink-source.yml']
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Split inline source into editable files
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          import shutil
+          source=Path('lostlink')
+          out=Path('LostLink_Source')
+          shutil.copytree(source,out)
+          for p in out.rglob('*.html'):
+              s=p.read_text(encoding='utf-8')
+              styles=re.findall(r'<style\b[^>]*>(.*?)</style>',s,re.S|re.I)
+              if styles:
+                  (p.parent/'style.css').write_text('\n'.join(styles),encoding='utf-8')
+                  s=re.sub(r'<style\b[^>]*>.*?</style>',lambda m:'<link rel="stylesheet" href="style.css">',s,count=1,flags=re.S|re.I)
+                  s=re.sub(r'<style\b[^>]*>.*?</style>','',s,flags=re.S|re.I)
+              scripts=list(re.finditer(r'<script\s*>(.*?)</script>',s,re.S|re.I))
+              for i,m in reversed(list(enumerate(scripts))):
+                  name='script.js' if i==0 else f'script-{i+1}.js'
+                  (p.parent/name).write_text(m.group(1),encoding='utf-8')
+                  s=s[:m.start()]+f'<script src="{name}"></script>'+s[m.end():]
+              p.write_text(s,encoding='utf-8')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LostLink_Source
+          path: LostLink_Source/
+          retention-days: 1
