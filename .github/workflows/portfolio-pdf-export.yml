@@ -1,0 +1,160 @@
+name: Portfolio screenshot PDF
+on:
+  push:
+    branches: [portfolio-pdf-export-20261201]
+    paths: ['.github/workflows/portfolio-pdf-export.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install browser and PDF tools
+        run: |
+          pip install playwright pillow reportlab
+          python -m playwright install --with-deps chromium
+      - name: Capture actual portfolio and make PDF
+        run: |
+          cat > /tmp/capture.py <<'PY'
+          import asyncio, io, os, math
+          from pathlib import Path
+          from PIL import Image, ImageOps, ImageDraw
+          from reportlab.pdfgen import canvas
+          from reportlab.lib.utils import ImageReader
+          from playwright.async_api import async_playwright
+          
+          OUT=Path("portfolio-export"); OUT.mkdir(exist_ok=True)
+          W,H=1920,1080
+          CAP=OUT/"captures"; CAP.mkdir(exist_ok=True)
+          pages=[]
+          async def settle(page):
+              await page.evaluate("""async()=>{await document.fonts.ready;const scope=document.querySelector('#detail:not([hidden])')||document;await Promise.all([...scope.querySelectorAll('img')].map(async i=>{i.loading='eager';try{await i.decode()}catch(e){}}));}""")
+              await page.wait_for_timeout(220)
+          async def capture(page,name,selector=None,viewport=False):
+              try:
+                  if selector is not None:
+                      loc=selector if not isinstance(selector,str) else page.locator(selector).first
+                      if not await loc.count() or not await loc.is_visible(): return
+                      await loc.scroll_into_view_if_needed(timeout=8000)
+                      await settle(page)
+                      data=await loc.screenshot(animations="disabled",timeout=18000)
+                  else:
+                      await page.wait_for_timeout(350)
+                      data=await page.screenshot(animations="disabled",timeout=18000)
+                  im=Image.open(io.BytesIO(data)).convert("RGB")
+                  if im.width<100 or im.height<100: return
+                  # A single long website section is paginated at full image width rather than compressed into unreadable type.
+                  lim=int(im.width*H/W*1.40)
+                  pieces=[]
+                  if im.height>lim:
+                      step=int(im.width*H/W)
+                      y=0
+                      while y<im.height:
+                          end=min(im.height,y+step)
+                          if end-y<step*.25 and pieces: break
+                          pieces.append(im.crop((0,y,im.width,end)))
+                          if end==im.height: break
+                          y=end-40
+                  else: pieces=[im]
+                  for j,piece in enumerate(pieces):
+                      if piece.width<100 or piece.height<100: continue
+                      f=CAP/f"{len(pages)+1:02d}-{name}-{j+1}.png"
+                      piece.save(f)
+                      pages.append((str(f),name))
+                  print("CAPTURE",name,im.size,"pages",len(pieces),flush=True)
+              except Exception as e: print("SKIPPED",name,str(e)[:300],flush=True)
+          async def main():
+            async with async_playwright() as pw:
+              browser=await pw.chromium.launch(headless=True,args=["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
+              page=await browser.new_page(viewport={"width":W,"height":H},device_scale_factor=1, reduced_motion="reduce",locale="ko-KR")
+              await page.goto("https://superjjun.github.io/portfolio/fashion/",wait_until="domcontentloaded",timeout=60000)
+              await page.wait_for_selector(".story-project",state="attached",timeout=25000)
+              await page.add_style_tag(content="""*{scroll-behavior:auto!important}.cursor,.reading-progress{display:none!important}.reveal,.case-chapter[data-case-reveal],.case-chapter .case-body,.case-chapter .case-intro-copy,.case-chapter .case-result-text{opacity:1!important;transform:none!important;visibility:visible!important}.case-chapter{transition:none!important}.transition{pointer-events:none!important}""")
+              await settle(page)
+              await page.evaluate("window.scrollTo(0,0)")
+              await capture(page,"01-intro","#top")
+              await page.locator("#enter").evaluate("(e)=>e.click()")
+              await page.wait_for_timeout(1100)
+              await capture(page,"02-about","#about")
+              await page.locator("#works").scroll_into_view_if_needed()
+              await page.wait_for_timeout(1600)
+              frame=page.locator("#showroom-frame")
+              if await frame.is_visible():
+                  await capture(page,"03-exhibition",frame)
+              # The site's own progressive-enhancement project list provides real static views of all six works.
+              await page.add_style_tag(content="""#works .showroom-frame{display:none!important}#works .work-stream{display:block!important;position:relative!important;visibility:visible!important;opacity:1!important;height:auto!important;overflow:visible!important}#works .story-project{display:flex!important;visibility:visible!important;opacity:1!important}#works .story-shell,#works .story-picture,#works .story-copy{opacity:1!important;visibility:visible!important;transform:none!important}""")
+              await page.evaluate("document.getElementById('works').classList.remove('showroom-ready')")
+              for n,project in enumerate(["soundcloud","lostlink","voltup","junggonara","ppomppu","roundlab"],1):
+                await capture(page,f"{n:02d}-{project}-cover",f"#work-{project}")
+                await page.locator(f'#work-{project} [data-open="{project}"]').first.evaluate("(e)=>e.click()")
+                await page.wait_for_selector('#detail .detail-main',state="visible",timeout=10000)
+                await page.wait_for_timeout(450)
+                await page.evaluate("""()=>{document.querySelectorAll('#detail [data-case-reveal]').forEach(e=>e.classList.add('case-in'));document.querySelectorAll('#detail video').forEach(v=>{v.pause();v.preload='metadata'});document.querySelector('#detail .detail-main').scrollTop=0}""")
+                await settle(page)
+                await capture(page,f"{n:02d}-{project}-title")
+                ch=page.locator("#detail .case-chapter")
+                for k in range(await ch.count()):
+                    await capture(page,f"{n:02d}-{project}-detail-{k+1:02d}",ch.nth(k))
+                gallery=page.locator("#detail .voltup-gallery")
+                for k in range(await gallery.count()):
+                    await capture(page,f"{n:02d}-{project}-cardnews-{k+1}",gallery.nth(k))
+                # Actual full project designs are captured from the website, not reconstructed.
+                poster=page.locator("#detail .detail-poster").first
+                if await poster.count():
+                    await poster.evaluate("(el)=>el.open=true")
+                    await settle(page)
+                    original=poster.locator(".detail-original img")
+                    for k in range(await original.count()):
+                        await capture(page,f"{n:02d}-{project}-artwork-{k+1}",original.nth(k))
+                link=page.locator("#detail .detail-experience")
+                if await link.count():
+                    # Capture the whole viewport at the actual end of the project's detail, not a standalone thin button.
+                    await link.first.scroll_into_view_if_needed()
+                    await capture(page,f"{n:02d}-{project}-end")
+                await page.locator("#detail [data-close]").first.evaluate("(e)=>e.click()")
+                await page.wait_for_timeout(500)
+              await capture(page,"final-contact","#contact")
+              await browser.close()
+            if not pages: raise RuntimeError("No pages captured")
+            # Uniform widescreen PDF with images kept at their original aspect ratio.
+            pdf=OUT/"Kim_Junseo_Portfolio.pdf"
+            c=canvas.Canvas(str(pdf),pagesize=(960,540),pageCompression=1)
+            c.setTitle("KIM JUNSEO | DESIGN IN MOTION")
+            c.setAuthor("Kim Junseo")
+            for f,name in pages:
+              im=Image.open(f).convert("RGB")
+              iw,ih=im.size
+              scale=min(960/iw,540/ih)
+              pw,ph=iw*scale,ih*scale
+              bg=im.getpixel((min(8,iw-1),min(8,ih-1)))
+              c.setFillColorRGB(*(x/255 for x in bg));c.rect(0,0,960,540,stroke=0,fill=1)
+              c.drawImage(ImageReader(im),(960-pw)/2,(540-ph)/2,pw,ph,mask="auto")
+              c.showPage()
+            c.save()
+            # A visual proof sheet and page manifest for verification.
+            thumbs=[]
+            for f,name in pages:
+              im=Image.open(f).convert("RGB"); im.thumbnail((320,180))
+              tile=Image.new("RGB",(320,204),"white");tile.paste(im,((320-im.width)//2,(180-im.height)//2))
+              ImageDraw.Draw(tile).text((5,185),str(len(thumbs)+1)+" "+name[:40],fill="black")
+              thumbs.append(tile)
+            cols=4; proof=Image.new("RGB",(cols*320,math.ceil(len(thumbs)/cols)*204),"#eeeeee")
+            for i,im in enumerate(thumbs):proof.paste(im,((i%cols)*320,(i//cols)*204))
+            proof.save(OUT/"preview.jpg",quality=90)
+            (OUT/"manifest.txt").write_text("\n".join(f"{i+1}: {name}" for i,(_,name) in enumerate(pages)),encoding="utf-8")
+            print("PDF",len(pages),pdf.stat().st_size,flush=True)
+          asyncio.run(main())
+          
+          PY
+          python /tmp/capture.py
+      - name: Upload PDF and visual proof
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kim-Junseo-Portfolio-PDF
+          path: |
+            portfolio-export/Kim_Junseo_Portfolio.pdf
+            portfolio-export/preview.jpg
+            portfolio-export/manifest.txt
+          retention-days: 7
