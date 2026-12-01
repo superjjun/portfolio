@@ -27,37 +27,6 @@
 <link rel="stylesheet" href="./roundlab-full-artwork.css?v=20261116-native-originals6">
 <link rel="stylesheet" href="./hero-premium.css?v=20261116-forest-refined-v1">
 <link rel="stylesheet" href="./hero-foliage.css?v=20261116-forest-botanical-1">
-<style id="portfolio-contents-style">
-/* Contents: original portfolio artwork and existing forest visual identity. */
-.portfolio-contents{position:relative;isolation:isolate;display:flex;align-items:center;min-height:100svh;padding:clamp(56px,6vh,96px) 6.6vw;box-sizing:border-box;color:#f4f4e9;background:radial-gradient(ellipse at 34% 0%,#52765b 0%,#304c37 34%,transparent 75%),linear-gradient(155deg,#293e2e,#111e17 88%);overflow:hidden;scroll-margin-top:0}
-.portfolio-contents::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 93% 12%,#b8d79818,transparent 42%),linear-gradient(126deg,transparent 12%,#cde6ad0a 30%,transparent 46%);pointer-events:none}
-.contents-shell{width:100%;max-width:1600px;margin:0 auto}
-.contents-header{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:clamp(30px,5vh,66px)}
-.contents-header h2{margin:0;font-family:"Space Grotesk","Noto Sans KR",sans-serif;font-size:clamp(60px,7.1vw,132px);font-weight:600;letter-spacing:-.075em;line-height:.95;color:#f5f6e9}
-.contents-header h2 span{color:#c9e6a5}
-.contents-header p{margin:0 0 7px;font:600 clamp(11px,1.05vw,15px)/1.4 "DM Sans",sans-serif;letter-spacing:.10em;color:#b8c9b3;white-space:nowrap}
-.contents-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(24px,4vw,76px);row-gap:0}
-.contents-entry{display:grid;grid-template-columns:32px minmax(0,36%) minmax(0,1fr) 20px;align-items:center;gap:clamp(12px,1.35vw,24px);width:100%;text-align:left;background:transparent;color:inherit;border:none;border-bottom:1px solid #c5ddbb36;padding:clamp(16px,2.4vh,30px) 0;cursor:pointer;min-width:0;transition:background .25s;box-sizing:border-box;border-radius:0}
-.contents-number{align-self:start;padding-top:3px;font:600 clamp(14px,1.2vw,20px)/1.2 "Space Grotesk",sans-serif;color:#c9ddbc;font-variant-numeric:tabular-nums}
-.contents-thumb{position:relative;display:block;aspect-ratio:16/10;overflow:hidden;border-radius:4px;background:var(--thumb-bg);box-shadow:0 5px 20px #07160c38}
-.contents-thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:center top;transition:transform .3s ease}
-.contents-thumb--cover img{position:absolute;inset:0;width:100%;height:auto;max-width:none;max-height:none}
-.contents-thumb--mobile img{position:absolute;top:8%;left:50%;width:53%;height:auto;max-width:none;max-height:none;transform:translateX(-50%);border-radius:5px;box-shadow:0 3px 12px #183b3350}
-.contents-thumb--product img{object-position:center 25%}
-.contents-thumb--wide img{object-fit:contain}
-.contents-info{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:10px}
-.contents-info strong{display:block;font-family:"Noto Sans KR","Space Grotesk",sans-serif;font-size:clamp(20px,2vw,34px);font-weight:700;letter-spacing:-.055em;line-height:1.2;word-break:keep-all;color:#f3f5ec}
-.contents-info small{font:500 clamp(10px,.82vw,14px)/1.4 "DM Sans",sans-serif;letter-spacing:.035em;color:#bed0b7;overflow-wrap:normal}
-.contents-arrow{color:#a9c59d;opacity:.75;justify-self:end;transition:transform .25s,color .25s}
-.contents-entry:hover .contents-info strong,.contents-entry:focus-visible .contents-info strong{color:#d4edae}
-.contents-entry:hover .contents-arrow{transform:translate(3px,-3px);color:#e2f4c4}
-.contents-entry:focus-visible,.contents-next:focus-visible{outline:2px solid #d4edae;outline-offset:5px}
-.contents-next{display:flex;justify-content:flex-end;align-items:center;gap:12px;width:fit-content;margin:clamp(22px,3.5vh,40px) 0 0 auto;color:#c8d9c0;text-decoration:none;font-size:13px;font-weight:600}
-.contents-next span{font-size:21px}
-@media(max-width:1050px){.contents-entry{grid-template-columns:24px minmax(0,34%) minmax(0,1fr) 14px;gap:12px}.contents-info strong{font-size:clamp(18px,2.1vw,25px)}.contents-info small{font-size:10px}.contents-arrow{width:14px;height:14px}}
-@media(max-width:720px){.portfolio-contents{min-height:100svh;padding:64px 24px 40px}.contents-header{display:block;margin-bottom:24px}.contents-header h2{font-size:66px}.contents-header p{margin:16px 0 0;font-size:11px}.contents-grid{grid-template-columns:1fr}.contents-entry{grid-template-columns:24px minmax(0,34%) minmax(0,1fr) 14px;padding:16px 0;gap:12px}.contents-info strong{font-size:22px}.contents-info small{font-size:10px}.contents-info{gap:7px}.contents-next{margin-top:26px}}
-@media(prefers-reduced-motion:reduce){.contents-entry,.contents-arrow,.contents-thumb img{transition:none}}
-</style>
 </head>
 <body class="is-locked">
 <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
@@ -94,52 +63,8 @@
         <div><dt>FIELD</dt><dd>UI/UX · Web Design · Visual Design</dd></div>
         <div><dt>TOOLS</dt><dd>Figma · Photoshop · Illustrator · After Effects</dd></div>
       </dl>
-      <a class="profile-next" href="#contents">작업물 살펴보기 <span aria-hidden="true">↓</span></a>
+      <a class="profile-next" href="#works">작업물 살펴보기 <span aria-hidden="true">↓</span></a>
     </div>
-  </div>
- </section>
- <section class="portfolio-contents" id="contents" aria-labelledby="contents-heading">
-  <div class="contents-shell">
-   <header class="contents-header"><h2 id="contents-heading">Contents<span>.</span></h2><p>SELECTED WORKS / 01–06</p></header>
-   <div class="contents-grid">
-    <button class="contents-entry" type="button" data-open="soundcloud" aria-label="사운드클라우드 작품 상세 보기">
-     <span class="contents-number">01</span>
-     <span class="contents-thumb contents-thumb--cover" style="--thumb-bg:#ef5b23"><img src="./assets/submitted/soundcloud-poster.webp" alt="사운드클라우드 실제 작품" loading="lazy" decoding="async"></span>
-     <span class="contents-info"><strong>사운드클라우드</strong><small>WEB / PROMOTION</small></span>
-     <svg class="contents-arrow" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>
-    </button>
-    <button class="contents-entry" type="button" data-open="lostlink" aria-label="LOST LINK 작품 상세 보기">
-     <span class="contents-number">02</span>
-     <span class="contents-thumb contents-thumb--cover" style="--thumb-bg:#125bbb"><img src="./assets/submitted/lostlink-poster.webp" alt="LOST LINK 실제 작품" loading="lazy" decoding="async"></span>
-     <span class="contents-info"><strong>LOST LINK</strong><small>MOBILE APP / UI·UX</small></span>
-     <svg class="contents-arrow" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>
-    </button>
-    <button class="contents-entry" type="button" data-open="voltup" aria-label="VOLT-UP 작품 상세 보기">
-     <span class="contents-number">03</span>
-     <span class="contents-thumb contents-thumb--cover" style="--thumb-bg:#242b1d"><img src="./assets/submitted/voltup-poster.webp" alt="VOLT-UP 실제 작품" loading="lazy" decoding="async"></span>
-     <span class="contents-info"><strong>VOLT-UP</strong><small>BRANDING / CARD NEWS</small></span>
-     <svg class="contents-arrow" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>
-    </button>
-    <button class="contents-entry" type="button" data-open="junggonara" aria-label="중고나라 작품 상세 보기">
-     <span class="contents-number">04</span>
-     <span class="contents-thumb contents-thumb--mobile" style="--thumb-bg:#d1e4d3"><img src="./assets/submitted/junggonara-poster.webp" alt="중고나라 실제 작품" loading="lazy" decoding="async"></span>
-     <span class="contents-info"><strong>중고나라</strong><small>MOBILE APP / REDESIGN</small></span>
-     <svg class="contents-arrow" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>
-    </button>
-    <button class="contents-entry" type="button" data-open="ppomppu" aria-label="뽐뿌 작품 상세 보기">
-     <span class="contents-number">05</span>
-     <span class="contents-thumb contents-thumb--wide" style="--thumb-bg:#edf3f6"><img src="./assets/submitted/ppomppu-poster.webp" alt="뽐뿌 실제 작품" loading="lazy" decoding="async"></span>
-     <span class="contents-info"><strong>뽐뿌</strong><small>RESPONSIVE WEB / REDESIGN</small></span>
-     <svg class="contents-arrow" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>
-    </button>
-    <button class="contents-entry" type="button" data-open="roundlab" aria-label="라운드랩 작품 상세 보기">
-     <span class="contents-number">06</span>
-     <span class="contents-thumb contents-thumb--product" style="--thumb-bg:#dbe8e9"><img src="./assets/submitted/roundlab-poster.webp" alt="라운드랩 실제 작품" loading="lazy" decoding="async"></span>
-     <span class="contents-info"><strong>라운드랩</strong><small>PRODUCT DETAIL DESIGN</small></span>
-     <svg class="contents-arrow" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>
-    </button>
-   </div>
-   <a class="contents-next" href="#works">전시장 둘러보기 <span aria-hidden="true">↓</span></a>
   </div>
  </section>
  <section class="works" id="works" aria-label="디자인 작품 6개 — 3D 작품 탐색 및 상세 보기">
