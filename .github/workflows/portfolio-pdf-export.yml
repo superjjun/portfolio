@@ -1,4 +1,4 @@
-name: Capture LOST LINK slides
+name: Capture official portfolio references
 on:
   push:
     branches: [portfolio-pdf-export-20261201]
@@ -6,41 +6,64 @@ on:
 permissions:
   contents: read
 jobs:
-  capture:
+  research:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
-      - name: Install browser
-        run: |
-          pip install playwright pillow
+      - run: |
+          pip install playwright
           python -m playwright install chromium
-      - name: Capture six published presentation slides
-        run: |
-          mkdir -p captures
-          cat > /tmp/lost.py <<'PY'
-          from playwright.sync_api import sync_playwright
-          from PIL import Image
-          import json
-          with sync_playwright() as p:
-              b=p.chromium.launch(args=['--no-sandbox','--disable-gpu'])
-              page=b.new_page(viewport={'width':1920,'height':1080},device_scale_factor=1.5,locale='ko-KR',reduced_motion='reduce')
-              page.goto('https://superjjun.github.io/portfolio/lostlink-presentation/',wait_until='domcontentloaded',timeout=45000)
-              page.locator('#slide-6').wait_for(state='attached')
-              page.add_style_tag(content='header.top,#progress{display:none!important}.deck{width:1920px!important;max-width:none!important;margin:0!important;gap:0!important}.slide{width:1920px!important;height:1080px!important;aspect-ratio:16/9!important}html{scroll-behavior:auto!important}')
-              page.evaluate("""async()=>{await document.fonts.ready; await Promise.all([...document.images].map(async im=>{im.loading='eager';try{await im.decode()}catch(e){}}))}""")
-              info=page.evaluate("""()=>[...document.images].map(i=>({src:i.getAttribute('src'),width:i.naturalWidth,height:i.naturalHeight}))""")
-              print(json.dumps(info,ensure_ascii=False),flush=True)
-              assert all(x['width']>0 for x in info), 'Missing slide assets'
-              for n in range(1,7):
-                  loc=page.locator('#slide-'+str(n))
-                  loc.scroll_into_view_if_needed()
-                  loc.screenshot(path=f'captures/slide-{n}.png',animations='disabled',timeout=20000)
-                  print(n,Image.open(f'captures/slide-{n}.png').size,flush=True)
-              b.close()
+      - run: |
+          cat >/tmp/research.py <<'PY'
+          import asyncio,json
+          from pathlib import Path
+          from playwright.async_api import async_playwright
+          out=Path("research");out.mkdir(exist_ok=True)
+          jobs=[
+          ("soundcloud","https://soundcloud.com/discover?lang=en",1440,900),
+          ("soundcloud-home","https://soundcloud.com/",1440,900),
+          ("joongna","https://web.joongna.com/",480,960),
+          ("joongna-app","https://web.joongna.com/appdown",1440,900),
+          ("ppomppu","https://www.ppomppu.co.kr/",1440,900),
+          ("ppomppu-alt","https://www.ppomppu.co.kr/index.php?ppck=1",1440,900),
+          ("roundlab","https://roundlab.co.kr/product/자작나무-수분-선크림-50ml/138/",1440,900)]
+          async def capture(b,name,url,w,h):
+            p=await b.new_page(viewport={"width":w,"height":h},device_scale_factor=1.5,locale="ko-KR",user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+            try:
+              r=await p.goto(url,wait_until="domcontentloaded",timeout=26000)
+              await p.wait_for_timeout(1800)
+              for txt in ["Accept all","Accept All","Agree and proceed","모두 동의","닫기","오늘 하루 보지 않기"]:
+                try:
+                  l=p.get_by_role("button",name=txt,exact=True).first
+                  if await l.is_visible(): await l.click(timeout=700)
+                except: pass
+              await p.evaluate("""async()=>{await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1800))]);}""")
+              await p.screenshot(path=str(out/(name+".jpg")),type="jpeg",quality=94,animations="disabled",timeout=12000)
+              info={"status":r.status if r else None,"url":p.url,"title":await p.title(),"text":(await p.locator("body").inner_text(timeout=4000))[:1600]}
+              print(name,info,flush=True)
+              if name=="roundlab":
+                await p.evaluate("""()=>{let e=document.querySelector('#prdDetail')||document.querySelector('.detailArea');if(e)e.scrollIntoView({block:'start'});else scrollBy(0,innerHeight*1.2)}""")
+                await p.wait_for_timeout(800)
+                await p.screenshot(path=str(out/"roundlab-detail.jpg"),type="jpeg",quality=94,animations="disabled",timeout=12000)
+              if name=="ppomppu" or name=="soundcloud":
+                await p.evaluate("window.scrollBy(0,650)"); await p.wait_for_timeout(350)
+                await p.screenshot(path=str(out/(name+"-lower.jpg")),type="jpeg",quality=94,animations="disabled",timeout=10000)
+              return name,info
+            except Exception as e:
+              print(name,str(e),flush=True);return name,{"error":str(e)}
+            finally: await p.close()
+          async def main():
+           async with async_playwright() as pw:
+            b=await pw.chromium.launch(args=["--no-sandbox","--disable-gpu","--disable-dev-shm-usage"])
+            res=await asyncio.gather(*(capture(b,*j) for j in jobs))
+            (out/"manifest.json").write_text(json.dumps(dict(res),ensure_ascii=False),encoding="utf-8")
+            await b.close()
+          asyncio.run(main())
           PY
-          python /tmp/lost.py
+          python /tmp/research.py
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: LostLink-six-slides
-          path: captures/
+          name: official-reference-captures
+          path: research/
           retention-days: 7
