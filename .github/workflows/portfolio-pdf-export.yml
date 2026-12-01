@@ -1,4 +1,4 @@
-name: Portfolio screenshot PDF
+name: Capture LOST LINK slides
 on:
   push:
     branches: [portfolio-pdf-export-20261201]
@@ -8,140 +8,39 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-      - name: Install browser tools
+      - name: Install browser
         run: |
           pip install playwright pillow
-          python -m playwright install --with-deps chromium
-      - name: Recapture website at 2x resolution
+          python -m playwright install chromium
+      - name: Capture six published presentation slides
         run: |
-          cat > /tmp/capture.py <<'PY'
-          import asyncio, os, re, json, io, math
-          from pathlib import Path
-          from PIL import Image,ImageDraw
-          from playwright.async_api import async_playwright
-          OUT=Path("export-v2");OUT.mkdir(exist_ok=True)
-          W,H=1600,900
-          names=[]
-          async def ready(page,sel=None):
-              await page.evaluate("""async (sel)=>{await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,2500))]);let root=sel?document.querySelector(sel):document; if(!root)return;await Promise.race([Promise.all([...root.querySelectorAll('img')].map(async i=>{i.loading='eager';try{await i.decode()}catch(e){}})),new Promise(r=>setTimeout(r,4000))]);}""",sel)
-              await page.wait_for_timeout(120)
-          async def save(page,name):
-              await ready(page,"#capture-viewport" if await page.locator("#capture-viewport").count() else None)
-              f=OUT/f"{len(names)+1:02d}-{name}.png"
-              await (page.locator("#capture-viewport").screenshot(path=str(f),animations="disabled",timeout=30000) if await page.locator("#capture-viewport").count() else page.screenshot(path=str(f),animations="disabled",timeout=30000))
-              names.append(name)
-              print("CAPTURED",f.name,flush=True)
-          async def clear(page):
-              await page.evaluate("document.getElementById('capture-viewport')?.remove()")
-          async def stage(page,selector,idx):
-              return await page.evaluate("""({selector,idx,W,H})=>{
-                document.getElementById('capture-viewport')?.remove();
-                const source=document.querySelectorAll(selector)[idx]; if(!source)return null;
-                const detail=source.closest('.detail-main');
-                const host=document.createElement('div');host.id='capture-viewport';
-                if(detail){host.className='detail-main capture-viewport';host.dataset.projectDetail=detail.dataset.projectDetail;document.querySelector('#detail').append(host);}
-                else{host.className='capture-viewport';document.body.append(host);}
-                const original=source.cloneNode(true);original.removeAttribute('id');original.classList.add('capture-original','case-in');
-                original.querySelectorAll('[data-case-reveal]').forEach(e=>e.classList.add('case-in'));
-                const inner=document.createElement('div');inner.className='detail-content capture-inner';
-                inner.append(original);host.append(inner);
-                Object.assign(host.style,{position:'fixed',inset:'0',width:W+'px',height:H+'px',zIndex:'2147483600',overflow:'hidden',opacity:'1',transform:'none',visibility:'visible',display:'flex',justifyContent:'center',alignItems:'center',background:detail?getComputedStyle(detail).background:'#111d15'});
-                if(source.matches('.profile-sheet'))host.style.background=getComputedStyle(source.closest('.about')).background;
-                Object.assign(inner.style,{width:W+'px',maxWidth:W+'px',margin:'0',padding:'0',flex:'none',overflow:'visible'});
-                original.querySelectorAll('video').forEach(v=>v.remove());
-                if(source.matches('.case-chapter')){
-                  for(const [k,v] of Object.entries({'width':W+'px','max-width':'none','min-height':H+'px','height':'auto','margin':'0','border-radius':'0','box-shadow':'none','border':'0','box-sizing':'border-box','opacity':'1','transform':'none','overflow':'visible'}))original.style.setProperty(k,v,'important');
-                }else if(source.matches('.profile-sheet')){
-                  Object.assign(inner.style,{display:'grid',placeItems:'center'});
-                  original.style.setProperty('width','1220px','important');original.style.setProperty('max-width','1220px','important');original.style.setProperty('margin','0','important');
-                }else{
-                  original.style.setProperty('width',W+'px','important');
-                  original.style.setProperty('min-height',H+'px','important');
-                  original.style.setProperty('height',H+'px','important');
-                  original.style.setProperty('margin','0','important');
-                  original.style.setProperty('overflow','hidden','important');
-                }
-                return true;
-              }""",{"selector":selector,"idx":idx,"W":W,"H":H})
-          async def fit(page):
-              await ready(page,"#capture-viewport")
-              return await page.evaluate("""({W,H})=>{
-                const host=document.querySelector('#capture-viewport'),inner=host.querySelector('.capture-inner'),el=host.querySelector('.capture-original');
-                inner.style.transform='none';const rect=el.getBoundingClientRect();
-                const h=Math.max(rect.height,el.scrollHeight),w=Math.max(rect.width,el.scrollWidth);
-                const scale=Math.min(1,W/w,H/h);inner.style.transform='scale('+scale+')';inner.style.transformOrigin='center center';return {w,h,scale,broken:[...el.querySelectorAll('img')].filter(i=>!i.complete||!i.naturalWidth).map(i=>i.src)};
-              }""",{"W":W,"H":H})
-          async def section(page,name,selector,idx=0):
-              if not await stage(page,selector,idx): return
-              print("FIT",name,await fit(page),flush=True)
-              await save(page,name);await clear(page)
-          async def art_grid(page,name,urls,title,subtitle,theme,cols):
-              await clear(page)
-              await page.evaluate("""({urls,title,subtitle,theme,cols})=>{
-                const host=document.createElement('div');host.id='capture-viewport';host.className='capture-viewport';
-                Object.assign(host.style,{position:'fixed',inset:'0',zIndex:'2147483640',background:theme,color:'#fff',padding:'48px 64px',display:'flex',flexDirection:'column',gap:'20px',boxSizing:'border-box',fontFamily:'Noto Sans KR, sans-serif'});
-                const label=document.createElement('div');label.style.cssText='font-family:Space Grotesk,sans-serif;font-size:16px;letter-spacing:.15em;color:#ffffffb3;font-weight:700';label.textContent=subtitle;
-                const heading=document.createElement('h2');heading.style.cssText='margin:0;font-family:Space Grotesk,Noto Sans KR,sans-serif;font-size:36px;line-height:1.15;letter-spacing:-.035em;font-weight:700';heading.textContent=title;
-                const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat('+cols+',minmax(0,1fr));gap:20px;min-height:0;flex:1;align-items:stretch';
-                urls.forEach(src=>{const div=document.createElement('div');div.style.cssText='display:flex;align-items:center;justify-content:center;min-width:0;min-height:0';const img=document.createElement('img');img.src=src;img.style.cssText='display:block;width:100%;height:100%;max-height:100%;object-fit:contain;object-position:center;min-width:0;min-height:0';div.append(img);grid.append(div);});
-                host.append(label,heading,grid);document.body.append(host);
-              }""",{"urls":urls,"title":title,"subtitle":subtitle,"theme":theme,"cols":cols})
-              await save(page,name);await clear(page)
-          async def main():
-            async with async_playwright() as pw:
-              browser=await pw.chromium.launch(args=["--no-sandbox","--disable-webgl","--disable-gpu","--disable-dev-shm-usage"])
-              page=await browser.new_page(viewport={"width":W,"height":H},device_scale_factor=1.5,reduced_motion="reduce",locale="ko-KR")
-              await page.goto("https://superjjun.github.io/portfolio/fashion/",wait_until="domcontentloaded",timeout=60000)
-              await page.wait_for_selector(".story-project",state="attached",timeout=25000)
-              await page.add_style_tag(content="""*{scroll-behavior:auto!important}.cursor,.reading-progress{display:none!important}.reveal,.case-chapter[data-case-reveal],.case-chapter .case-body,.case-chapter .case-intro-copy,.case-chapter .case-result-text{opacity:1!important;transform:none!important;visibility:visible!important}.transition{pointer-events:none!important}.capture-viewport *{animation:none!important;transition:none!important}.capture-viewport .detail-content{max-width:1600px!important;padding:0!important}.capture-viewport .case-intro-image img,.capture-viewport .case-result-visual img{max-height:680px!important}.capture-viewport .case-chapter .case-evidence img{max-height:640px!important}.capture-viewport .case-chapter .case-evidence{transform:none!important}.capture-viewport .case-chapter .case-intro-copy h3{font-size:92px!important}.capture-viewport .case-chapter .case-chapter-inner{gap:75px!important}.capture-viewport .story-shell{max-width:1430px!important;width:100%!important}.capture-viewport .story-picture img{max-height:670px!important;max-width:100%!important}.capture-viewport .story-copy,.capture-viewport .story-picture{transform:none!important;opacity:1!important}.capture-viewport .story-title{font-size:76px!important}.capture-viewport .story-project{min-height:900px!important}""")
-              await page.evaluate("window.scrollTo(0,0)")
-              await page.evaluate("document.getElementById(\"liquid-canvas\")?.remove()")
-              # Retain the verified original intro capture from the first export.
-              await page.locator("#enter").evaluate("(e)=>e.click()")
-              await page.wait_for_timeout(350)
-              await section(page,"profile",".profile-sheet")
-              await page.evaluate("document.getElementById(\"showroom-frame\")?.remove()")
-              # Capture the genuine showroom only once, then original fallback work cards for each work.
-              if False:
-                  pass
-              await page.add_style_tag(content="""#works .showroom-frame{display:none!important}#works .work-stream{display:block!important;position:relative!important;visibility:visible!important;opacity:1!important;height:auto!important;overflow:visible!important}#works .story-project{display:flex!important;visibility:visible!important;opacity:1!important}#works .story-shell,#works .story-picture,#works .story-copy{opacity:1!important;visibility:visible!important;transform:none!important}""")
-              await page.evaluate("document.getElementById('works').classList.remove('showroom-ready')")
-              for n,project in enumerate(["soundcloud","lostlink","voltup","junggonara","ppomppu","roundlab"],1):
-                prefix=f"{n:02d}-{project}"
-                await section(page,prefix+"-cover",f"#work-{project}")
-                await page.locator(f'#work-{project} [data-open="{project}"]').first.evaluate("(e)=>e.click()")
-                await page.wait_for_selector('#detail .case-chapter',state="attached",timeout=12000)
-                await page.evaluate("""()=>{document.querySelectorAll('#detail [data-case-reveal]').forEach(e=>e.classList.add('case-in'));document.querySelectorAll('#detail video').forEach(v=>{v.pause();v.preload='metadata'});}""")
-                ch=page.locator("#detail .case-chapter")
-                for k in range(await ch.count()):
-                    await section(page,prefix+f"-detail-{k+1}","#detail .case-chapter",k)
-                if project=="voltup":
-                    for idx,g in enumerate(await page.locator("#detail .voltup-gallery").all(),1):
-                        urls=await g.locator(".voltup-gallery-thumb img").evaluate_all("(els)=>els.map(x=>x.src)")
-                        for i in range(0,len(urls),5):
-                            await art_grid(page,prefix+f"-cardnews-{idx}-{i//5+1}",urls[i:i+5],"VOLT-UP  카드뉴스"+(" 2" if idx==2 else ""),f"VISUAL / CAMPAIGN  ·  {i+1:02d}—{min(i+5,len(urls)):02d} / {len(urls):02d}","#131812",len(urls[i:i+5]))
-                if project=="roundlab":
-                    urls=await page.locator("#detail .roundlab-artwork-stack img").evaluate_all("(els)=>els.map(x=>x.src)")
-                    for i in range(0,len(urls),3):
-                        await art_grid(page,prefix+f"-artwork-{i//3+1}",urls[i:i+3],"ROUND LAB  자작나무 수분 선크림",f"COMPLETE ARTWORK  ·  {i+1:02d}—{min(i+3,len(urls)):02d} / {len(urls):02d}","#183746",len(urls[i:i+3]))
-                await page.locator("#detail [data-close]").first.evaluate("(e)=>e.click()")
-                await page.wait_for_timeout(200)
-              await page.locator("#contact").scroll_into_view_if_needed()
-              await save(page,"contact")
-              await browser.close()
-            (OUT/"manifest.json").write_text(json.dumps(names,ensure_ascii=False),encoding="utf-8")
-            print("DONE",len(names),flush=True)
-          asyncio.run(main())
-          
+          mkdir -p captures
+          cat > /tmp/lost.py <<'PY'
+          from playwright.sync_api import sync_playwright
+          from PIL import Image
+          import json
+          with sync_playwright() as p:
+              b=p.chromium.launch(args=['--no-sandbox','--disable-gpu'])
+              page=b.new_page(viewport={'width':1920,'height':1080},device_scale_factor=1.5,locale='ko-KR',reduced_motion='reduce')
+              page.goto('https://superjjun.github.io/portfolio/lostlink-presentation/',wait_until='domcontentloaded',timeout=45000)
+              page.locator('#slide-6').wait_for(state='attached')
+              page.add_style_tag(content='header.top,#progress{display:none!important}.deck{width:1920px!important;max-width:none!important;margin:0!important;gap:0!important}.slide{width:1920px!important;height:1080px!important;aspect-ratio:16/9!important}html{scroll-behavior:auto!important}')
+              page.evaluate("""async()=>{await document.fonts.ready; await Promise.all([...document.images].map(async im=>{im.loading='eager';try{await im.decode()}catch(e){}}))}""")
+              info=page.evaluate("""()=>[...document.images].map(i=>({src:i.getAttribute('src'),width:i.naturalWidth,height:i.naturalHeight}))""")
+              print(json.dumps(info,ensure_ascii=False),flush=True)
+              assert all(x['width']>0 for x in info), 'Missing slide assets'
+              for n in range(1,7):
+                  loc=page.locator('#slide-'+str(n))
+                  loc.scroll_into_view_if_needed()
+                  loc.screenshot(path=f'captures/slide-{n}.png',animations='disabled',timeout=20000)
+                  print(n,Image.open(f'captures/slide-{n}.png').size,flush=True)
+              b.close()
           PY
-          python /tmp/capture.py
-      - name: Upload high-resolution screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
+          python /tmp/lost.py
+      - uses: actions/upload-artifact@v4
         with:
-          name: Portfolio-Refined-Captures
-          path: export-v2/
+          name: LostLink-six-slides
+          path: captures/
           retention-days: 7
